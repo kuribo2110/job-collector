@@ -1,0 +1,38 @@
+{
+  "name": "job-collector",
+  "version": "0.1.0",
+  "description": "Automated contract job collector from company career pages for freelance JS/TS engineers in Japan",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx src/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "lint": "eslint src/ tests/",
+    "typecheck": "tsc --noEmit",
+    "setup-sheets": "tsx scripts/setup-sheets.ts",
+    "seed-companies": "tsx scripts/seed-companies.ts",
+    "test-single": "tsx scripts/test-single-company.ts"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^3.0.0",
+    "eslint": "^9.0.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "@google/generative-ai": "^0.21.0",
+    "cheerio": "^1.0.0",
+    "dotenv": "^17.4.2",
+    "googleapis": "^144.0.0",
+    "playwright-core": "^1.49.0",
+    "zod": "^3.24.0"
+  }
+}

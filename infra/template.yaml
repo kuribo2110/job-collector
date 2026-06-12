@@ -1,0 +1,73 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Job Collector - Daily freelance job collection pipeline
+
+Globals:
+  Function:
+    Timeout: 900
+    Runtime: nodejs20.x
+    MemorySize: 1024
+    Environment:
+      Variables:
+        NODE_OPTIONS: '--enable-source-maps'
+
+Resources:
+  JobCollectorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: dist/index.handler
+      Description: Crawls company career pages and collects contract job postings
+      Layers:
+        - !Ref ChromiumLayer
+      Environment:
+        Variables:
+          GOOGLE_SHEETS_ID: !Ref GoogleSheetsId
+          GOOGLE_SERVICE_ACCOUNT_KEY: !Ref GoogleServiceAccountKey
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GOOGLE_SEARCH_API_KEY: !Ref GoogleSearchApiKey
+          GOOGLE_SEARCH_ENGINE_ID: !Ref GoogleSearchEngineId
+      Events:
+        DailySchedule:
+          Type: Schedule
+          Properties:
+            Schedule: cron(0 1 * * ? *)
+            Description: Run daily at 10:00 JST (01:00 UTC)
+            Enabled: true
+
+  ChromiumLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: chromium-for-playwright
+      Description: Chromium binary for Playwright
+      ContentUri: layers/chromium/
+      CompatibleRuntimes:
+        - nodejs20.x
+
+Parameters:
+  GoogleSheetsId:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /job-collector/google-sheets-id
+
+  GoogleServiceAccountKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /job-collector/google-service-account-key
+
+  GeminiApiKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /job-collector/gemini-api-key
+
+  GoogleSearchApiKey:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /job-collector/google-search-api-key
+
+  GoogleSearchEngineId:
+    Type: AWS::SSM::Parameter::Value<String>
+    Default: /job-collector/google-search-engine-id
+
+Outputs:
+  FunctionArn:
+    Description: Lambda function ARN
+    Value: !GetAtt JobCollectorFunction.Arn
+  FunctionName:
+    Description: Lambda function name
+    Value: !Ref JobCollectorFunction
