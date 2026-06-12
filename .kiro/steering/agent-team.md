@@ -16,18 +16,17 @@ description: サブエージェントチームの構成・役割・使い方。�
 | 調査 | 🔬 Researcher | 技術調査、実現可能性検証、比較分析 | 「技術調査して」 |
 | 計画 | 📋 PM | タスク分解、スコープ管理、リスク管理 | 「タスクに分解して」 |
 | 設計 | 🏗️ Architect | 設計判断、構造評価、ADR作成 | 「設計を見て」 |
-| 設計 | 🎨 UX Designer | ユーザーフロー、画面構成、アクセシビリティ | 「UXを設計して」 |
 | 検証 | 🔍 Reviewer | コードレビュー、セキュリティ、ドキュメント品質 | 「レビューして」/ 自動 |
 | 検証 | 🧪 QA | テスト戦略、テストケース設計、エッジケース発見 | 「テスト観点を出して」 |
 
 ## ライフサイクル
 
 ```
-PO → Researcher → PM → Architect/UX → Kiro本体（実装） → Reviewer/QA
+PO → Researcher → PM → Architect → Kiro本体（実装） → Reviewer/QA
 ```
 
 ## 使い方
 
 - 手動: チャットで呼び出し例を参考に指示
 - 自動: Hooksの postTaskExecution でReviewerが自動発火
-- Specモード: 要件定義にPO、設計にArchitect/UX、タスク分解にPM
+- Specモード: 要件定義にPO、設計にArchitect、タスク分解にPM

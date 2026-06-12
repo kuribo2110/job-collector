@@ -1,65 +1,123 @@
-# Kiro DevBase
+# Job Collector
 
-Kiroで開発するための汎用ベースセット。言語・フレームワーク非依存。
-サブエージェントによるチーム体制で、開発ライフサイクル全体をカバーする。
+日本のテック企業の採用ページから業務委託案件を自動収集するツール。  
+フリーランスJS/TSエンジニア向けに、新着案件を見逃さない仕組みを提供する。
 
-## 構成
+## 仕組み
 
-```
-.kiro/
-├── steering/
-│   ├── project-standards.md      # [always] コーディング規約・Git規約
-│   ├── workflow.md               # [always] 開発フロー・実装原則
-│   ├── testing-standards.md      # [always] テスト方針
-│   ├── agent-team.md             # [auto]  チーム構成
-│   ├── kiro-best-practices.md    # [manual] Kiro活用ガイド
-│   └── commands/                 # [manual] スラッシュコマンド
-│       ├── refine.md             #   /refine — アイデア→要件
-│       ├── breakdown.md          #   /breakdown — タスク分解
-│       ├── decide.md             #   /decide — 技術選定・判断
-│       ├── health.md             #   /health — プロジェクト診断
-│       ├── unstuck.md            #   /unstuck — 行き詰まり解消
-│       ├── doc.md                #   /doc — ドキュメント生成
-│       ├── ship.md               #   /ship — リリース前チェック
-│       └── retro.md              #   /retro — 振り返り
-├── agents/
-│   ├── product-owner.md          # 🎯 企画・要件・優先順位
-│   ├── researcher.md             # 🔬 技術調査・比較分析
-│   ├── pm.md                     # 📋 タスク分解・スコープ管理
-│   ├── architect.md              # 🏗️ 設計判断・構造評価
-│   ├── ux-designer.md            # 🎨 UX設計・ユーザビリティ
-│   ├── reviewer.md               # 🔍 コードレビュー・セキュリティ
-│   └── qa.md                     # 🧪 テスト戦略・品質保証
-├── hooks/
-│   ├── self-review.json          # [自動] タスク完了後セルフレビュー
-│   ├── commit-message-check.json # [手動] Conventional Commitsでコミット
-│   └── quality-check.json        # [手動] lint/test/品質チェック
-└── SETUP.md                      # テンプレート利用ガイド
-```
+1. Google Sheetsの企業リストからアクティブな企業を取得
+2. 各企業の採用ページを再帰的にクロール（robots.txt準拠）
+3. 求人ページを検出し、情報を構造化抽出
+4. Gemini AIで業務委託案件かどうかを判定・分類
+5. 結果をGoogle Sheetsに記録（重複排除あり）
 
-## スラッシュコマンド
+毎日10:00 JST にAWS Lambdaでスケジュール実行。  
+企業発見（Google Custom Search）は毎週月曜に実行。
 
-チャットで `/コマンド名` と入力して使用。
-
-| コマンド | 用途 | いつ使うか |
-|---|---|---|
-| `/refine` | アイデアを要件に構造化 | 「こんなの作りたい」が漠然としている時 |
-| `/breakdown` | タスク分解 | 何から手をつけるか迷う時 |
-| `/decide` | 技術選定・設計判断 | 選択肢で迷った時 |
-| `/health` | プロジェクト健康診断 | 現状を把握したい時 |
-| `/unstuck` | 行き詰まり解消 | エラーが解決しない時 |
-| `/doc` | ドキュメント生成・更新 | 実装後にドキュメントを整備する時 |
-| `/ship` | リリース前チェック | デプロイ・マージの直前 |
-| `/retro` | 振り返り | 機能完成後、改善したい時 |
-
-## エージェントチーム
+## アーキテクチャ
 
 ```
-企画        調査        計画        設計           実装      検証
- PO    →  Researcher  →  PM  →  Architect  →  Kiro本体  →  Reviewer
-                                  UX Designer              QA
+src/
+├── config/          # 環境変数、定数、ブロックドメイン
+├── crawler/         # Webクロール（Cheerio + Playwright）
+├── discovery/       # Google Custom Searchによる企業発見
+├── enrichment/      # Gemini AIによる求人分類
+├── pipeline/        # パイプラインオーケストレーション
+├── storage/         # Google Sheets読み書き
+├── types/           # Zodスキーマ・型定義
+└── utils/           # ロガー、リトライ、レートリミッター
 ```
 
 ## セットアップ
 
-→ [SETUP.md](.kiro/SETUP.md) を参照
+### 前提条件
+
+- Node.js 20+
+- Google Cloud プロジェクト（Sheets API + Drive API有効化済み）
+- Google サービスアカウントキー（JSON）
+- Gemini API キー
+
+### インストール
+
+```bash
+npm install
+```
+
+### 環境変数
+
+`.env.example` をコピーして `.env` を作成:
+
+```bash
+cp .env.example .env
+```
+
+| 変数 | 必須 | 説明 |
+|------|------|------|
+| `GOOGLE_SHEETS_ID` | ✓ | スプレッドシートID |
+| `GOOGLE_SERVICE_ACCOUNT_KEY` | ✓ | サービスアカウントJSON（文字列） |
+| `GEMINI_API_KEY` | ✓ | Gemini API キー |
+| `GOOGLE_SEARCH_API_KEY` | | Custom Search用（企業発見に必要） |
+| `GOOGLE_SEARCH_ENGINE_ID` | | Custom Search用（企業発見に必要） |
+
+### Google Sheetsの初期セットアップ
+
+```bash
+# スプレッドシート作成 & ヘッダー設定
+npx tsx scripts/setup-sheets.ts
+
+# 初期企業データ投入
+npx tsx scripts/seed-companies.ts
+```
+
+## 開発コマンド
+
+```bash
+npm run dev              # ローカルでパイプライン実行
+npm run build            # TypeScriptビルド
+npm run test             # テスト実行
+npm run test:watch       # テストウォッチモード
+npm run test:coverage    # カバレッジ付きテスト
+npm run typecheck        # 型チェック
+npm run lint             # リント
+```
+
+## スクリプト
+
+```bash
+# 単一企業をテストスキャン
+npx tsx scripts/test-single-company.ts https://example.co.jp "Example Corp"
+
+# 全企業パイプライン実行
+npx tsx scripts/run-all.ts
+
+# リンクデバッグ
+npx tsx scripts/debug-links.ts
+
+# HTMLページ検査
+npx tsx scripts/inspect-html.ts
+```
+
+## デプロイ
+
+AWS SAMを使用:
+
+```bash
+npm run build
+sam deploy --guided
+```
+
+パラメータはSSM Parameter Storeから取得される（`/job-collector/*`）。
+
+## 技術スタック
+
+- **言語**: TypeScript 5.7+（strict mode, ESModules）
+- **クロール**: Cheerio（静的HTML） + Playwright（動的ページ）
+- **AI分類**: Google Gemini API
+- **データ保存**: Google Sheets API
+- **インフラ**: AWS Lambda + EventBridge（cron）
+- **テスト**: Vitest
+- **IaC**: AWS SAM
+
+## ライセンス
+
+MIT
