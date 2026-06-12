@@ -1,0 +1,12 @@
+{
+  "name": "Commit Message Helper",
+  "version": "1.0.0",
+  "description": "Conventional Commits形式でコミットメッセージを生成し、コミットを実行する",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "現在のgit diffを分析し、Conventional Commits形式でコミットを実行してください。\n1. `git diff --staged` で変更内容を確認（stagedがなければ `git diff` を確認し、適切なファイルをstage）\n2. 変更内容から適切なtype(feat/fix/refactor/docs/test/chore)を判断\n3. スコープがあれば付与\n4. 簡潔で意図が伝わるメッセージを生成\n5. `git commit -m \"<message>\"` を実行"
+  }
+}
